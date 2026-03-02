@@ -27,11 +27,11 @@ func callTool(handler server.ToolHandlerFunc, params map[string]any) (*mcp.CallT
 	return handler(context.Background(), req)
 }
 
-func TestNoteRead_WithPath(t *testing.T) {
+func TestNoteRead_WithFileOrPath(t *testing.T) {
 	mock := &mockExecutor{output: "# Hello\nWorld"}
 	handler := noteReadHandler(mock)
 
-	result, err := callTool(handler, map[string]any{"path": "notes/test.md"})
+	result, err := callTool(handler, map[string]any{"fileOrPath": "notes/test.md"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,23 +39,7 @@ func TestNoteRead_WithPath(t *testing.T) {
 		t.Fatalf("unexpected error result: %v", result.Content)
 	}
 
-	if mock.lastArgs[0] != "read" || mock.lastArgs[1] != "path=notes/test.md" {
-		t.Errorf("unexpected args: %v", mock.lastArgs)
-	}
-}
-
-func TestNoteRead_WithFile(t *testing.T) {
-	mock := &mockExecutor{output: "content"}
-	handler := noteReadHandler(mock)
-
-	result, err := callTool(handler, map[string]any{"file": "My Note"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result.IsError {
-		t.Fatal("unexpected error result")
-	}
-	if mock.lastArgs[1] != "file=My Note" {
+	if mock.lastArgs[0] != "read" || mock.lastArgs[1] != "file=notes/test.md" {
 		t.Errorf("unexpected args: %v", mock.lastArgs)
 	}
 }
