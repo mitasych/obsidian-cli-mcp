@@ -42,7 +42,11 @@ Add to `~/.config/claude/claude_desktop_config.json`:
 
 ### Claude Code
 
-Add to Claude Code MCP settings:
+```bash
+claude mcp add obsidian ~/go/bin/obsidian-cli-mcp
+```
+
+Or add manually to `~/.claude.json`:
 
 ```json
 {
@@ -88,10 +92,11 @@ If `obsidian` is not in PATH, set the `OBSIDIAN_PATH` environment variable:
 
 Tools accept `file` (resolved like wikilinks) or `path` (exact vault-relative path) to target notes. Key parameters per tool:
 
+- **note_read**: `fileOrPath` (required)
 - **note_create**: `name` (required), `path`, `content`, `template`, `overwrite`
 - **note_append / note_prepend**: `file` or `path`, `content` (required)
 - **vault_search**: `query` (required), `path`, `limit`, `case`
-- **files_list**: `folder`, `ext`, `total`
+- **files_list**: `folder`
 - **property_set**: `name` (required), `value` (required), `type`, `file` or `path`
 - **tags_list**: `file`, `path`, `counts`, `total`
 
