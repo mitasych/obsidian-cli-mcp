@@ -33,7 +33,7 @@ Add to `~/.config/claude/claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "obsidian": {
+    "obsidian-cli-mcp": {
       "command": "/absolute/path/to/obsidian-cli-mcp"
     }
   }
@@ -51,7 +51,7 @@ Or add manually to `~/.claude.json`:
 ```json
 {
   "mcpServers": {
-    "obsidian": {
+    "obsidian-cli-mcp": {
       "command": "/absolute/path/to/obsidian-cli-mcp"
     }
   }
@@ -65,10 +65,27 @@ If `obsidian` is not in PATH, set the `OBSIDIAN_PATH` environment variable:
 ```json
 {
   "mcpServers": {
-    "obsidian": {
+    "obsidian-cli-mcp": {
       "command": "/absolute/path/to/obsidian-cli-mcp",
       "env": {
         "OBSIDIAN_PATH": "/usr/bin/obsidian"
+      }
+    }
+  }
+}
+```
+
+### Custom timeout
+
+Each tool call runs the `obsidian` CLI with a 30-second timeout by default. Launching Obsidian cold (when it is not already running) can take longer; raise the limit with `OBSIDIAN_TIMEOUT`. It accepts a Go duration string (`45s`, `2m`) or a bare number of seconds (`60`):
+
+```json
+{
+  "mcpServers": {
+    "obsidian-cli-mcp": {
+      "command": "/absolute/path/to/obsidian-cli-mcp",
+      "env": {
+        "OBSIDIAN_TIMEOUT": "60s"
       }
     }
   }

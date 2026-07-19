@@ -1,9 +1,9 @@
 package cli
 
 import (
-	"bytes"
 	"context"
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"strings"
@@ -86,13 +86,42 @@ func (r *Runner) Run(ctx context.Context, args ...string) (string, error) {
 	// is fully detached from the parent's controlling terminal.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	// Capture stdout/stderr via real temp files instead of bytes.Buffer.
+	// The obsidian CLI launches Obsidian as a detached Electron process
+	// (Setsid), which inherits our stdout/stderr fds. With a bytes.Buffer,
+	// os/exec wires those through internal pipes and cmd.Run() blocks until
+	// EVERY holder of the write end closes it — including Obsidian, which
+	// keeps the fd open for its entire lifetime. That hangs the tool call
+	// until the MCP host gives up ("server timed out"), and the context
+	// deadline does not help because killing the already-exited CLI process
+	// does not stop the copy goroutine. A plain *os.File has no copy
+	// goroutine, so Run() returns as soon as the CLI process itself exits.
+	stdoutFile, err := os.CreateTemp("", "obsidian-mcp-out-*")
+	if err != nil {
+		return "", fmt.Errorf("obsidian cli: create stdout temp file: %w", err)
+	}
+	defer os.Remove(stdoutFile.Name())
+	defer stdoutFile.Close()
+
+	stderrFile, err := os.CreateTemp("", "obsidian-mcp-err-*")
+	if err != nil {
+		return "", fmt.Errorf("obsidian cli: create stderr temp file: %w", err)
+	}
+	defer os.Remove(stderrFile.Name())
+	defer stderrFile.Close()
+
+	cmd.Stdout = stdoutFile
+	cmd.Stderr = stderrFile
 
 	err = cmd.Run()
-	output := strings.TrimSpace(stdout.String())
-	errOutput := strings.TrimSpace(stderr.String())
+
+	outBytes, outReadErr := os.ReadFile(stdoutFile.Name())
+	errBytes, errReadErr := os.ReadFile(stderrFile.Name())
+	if outReadErr != nil || errReadErr != nil {
+		log.Printf("warning: failed to read temp output files: out=%v err=%v", outReadErr, errReadErr)
+	}
+	output := strings.TrimSpace(string(outBytes))
+	errOutput := strings.TrimSpace(string(errBytes))
 
 	if err != nil {
 		if ctx.Err() == context.DeadlineExceeded {
